@@ -1,0 +1,198 @@
+/* 任务看版 v1.2.0 指挥中心样式。深浅两套颜色变量照 projects/任务看版/v1.2.0/02-设计/设计稿.html 搬来。
+   主屏是 1672×941 固定画布，由 board.js 按窗口等比缩放居中（计划 2.1）；装饰用切图图片（scripts/assets/img/）。
+   不联网、不引第三方库，字体用本机字体栈。设计稿的 Orbitron 不联网，数字改用本机等宽字体（见计划第 7 节）。 */
+
+/* 主题变量（照设计稿.html 的 :root 变量） */
+.th-dark{--bg:#020a18;--bg2:#06203a;--pn:rgba(5,22,46,.72);--bd:rgba(56,189,248,.38);--tx:#e6f4ff;--mu:#9fb6d6;--ac:#22d3ee;--cy:#22d3ee;--or:#fb923c;--pu:#a78bfa;--gr:#34d399;--rd:#f87171;--gy:#7b8ba6;--glow:rgba(34,211,238,.28);--chip:rgba(34,211,238,.12);--grid:rgba(34,211,238,.16)}
+.th-light{--bg:#d9ecfb;--bg2:#f4fbff;--pn:rgba(255,255,255,.74);--bd:rgba(14,165,233,.40);--tx:#0b2240;--mu:#4b6283;--ac:#0284c7;--cy:#0284c7;--or:#c2410c;--pu:#6d28d9;--gr:#15803d;--rd:#b91c1c;--gy:#64748b;--glow:rgba(14,165,233,.18);--chip:rgba(14,165,233,.10);--grid:rgba(14,165,233,.14)}
+
+html,body{margin:0;height:100%;background:#000}
+body{font:14px/1.5 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums}
+#app{height:100%}
+/* 数字用本机等宽字体（设计稿是 Orbitron，不联网） */
+.num{font-family:"DIN Alternate","SF Mono",Menlo,monospace;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* 固定画布 + 等比缩放：stage 填满窗口、填背景色；board 是 1672×941，由 JS transform（origin 0 0，缩放+平移居中）定位（T037 预检①） */
+.stage{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+.board{position:relative;width:1672px;height:941px;overflow:hidden;color:var(--tx);transform-origin:0 0;
+  background:radial-gradient(1200px 600px at 50% 40%,var(--bg2),var(--bg) 75%)}
+/* 固定显示大小档位（T037 第7处）：stage 不再固定铺满，走正常页面流 → 比窗口大出页面滚动条、浏览器 Cmd+ 能再放大；
+   board 用 margin:auto，在 flex 里比窗口小时两向居中、比窗口大时可完整滚动（margin:auto 不会出现 flex 居中裁顶的问题） */
+.stage.zoomfix{position:static;inset:auto;display:flex;width:max-content;min-width:100vw;min-height:100vh;overflow:visible}
+.stage.zoomfix>.board{margin:auto;flex:none}
+/* 前景层：在面板之上（品牌标志、AI 投影），不拦点击（T037 预检⑤） */
+#fg{position:absolute;inset:0;pointer-events:none}
+/* 显示大小提示 toast（1.5 秒）（T037 第7处） */
+.ztoast{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:50;padding:8px 16px;border-radius:10px;
+  background:rgba(8,20,40,.92);color:#e6f4ff;border:1px solid rgba(56,189,248,.5);font:14px/1 -apple-system,"PingFang SC",sans-serif;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s}
+.ztoast.show{opacity:1}
+.dk,.lt{display:block}
+.th-dark .lt{display:none}.th-light .dk{display:none}
+
+/* 透视网格地面（装饰） */
+.floor{position:absolute;left:-10%;right:-10%;bottom:-40px;height:360px;pointer-events:none;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:56px 56px;transform:perspective(520px) rotateX(62deg);transform-origin:bottom center;
+  -webkit-mask-image:linear-gradient(to top,#000 10%,transparent 85%);mask-image:linear-gradient(to top,#000 10%,transparent 85%)}
+
+/* 面板 */
+.pn{position:absolute;box-sizing:border-box;background:var(--pn);border:1px solid var(--bd);border-radius:14px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 0 22px var(--glow)}
+.orig .pn{box-shadow:inset 0 0 30px var(--glow),0 0 22px var(--glow)}
+
+/* 装饰图片：默认收敛到背景（计划 2.4），orig 开关下满亮 */
+.deco{pointer-events:none;transition:opacity .3s}
+.soft .deco{opacity:.72}
+
+/* 通用小件 */
+.ttl{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
+.mu{color:var(--mu)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:13px;white-space:nowrap;border:1px solid currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+.btn{font:inherit;font-size:14px;color:var(--tx);background:var(--chip);border:1px solid var(--bd);border-radius:10px;padding:0 14px;height:40px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{box-shadow:0 0 14px var(--glow)}
+.pri{background:linear-gradient(135deg,#0891b2,#2563eb);color:#fff;border-color:transparent}
+.tab{font:inherit;font-size:15px;color:var(--tx);background:transparent;border:1px solid transparent;border-radius:10px;height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.tab.on{background:linear-gradient(180deg,color-mix(in srgb,var(--cy) 30%,transparent),color-mix(in srgb,var(--cy) 10%,transparent));border-color:var(--bd);box-shadow:0 0 16px var(--glow)}
+
+/* 状态色（计划 2.2：在做青 / 等待·转交橙 / 卡住·超时红 / 完成绿 / 没开始灰）。沿用旧类名，映射到新变量。 */
+.c-ai{color:var(--cy)}.c-dec{color:var(--or)}.c-hand{color:var(--or)}.c-ok{color:var(--gr)}.c-bad{color:var(--rd)}.c-mu{color:var(--mu)}
+.t-ok{color:var(--gr)}.t-run{color:var(--cy)}.t-wait{color:var(--or)}.t-bad{color:var(--rd)}.t-idle{color:var(--gy)}
+.ws-m{color:var(--cy)}.ws-t{color:var(--pu)}
+.over{color:var(--rd);font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:999px;font-size:12.5px;white-space:nowrap;border:1px solid currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+
+/* 顶栏 */
+.menu{position:absolute;z-index:30;width:160px;padding:6px;border-radius:12px;border:1px solid var(--bd);background:var(--bg2);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.menu .lbl{font-size:12.5px;padding:4px 10px;color:var(--mu)}
+.menu button{width:100%;font:inherit;font-size:14px;color:var(--tx);background:transparent;border:0;border-radius:8px;height:38px;text-align:left;padding:0 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.menu button:hover{background:var(--chip)}
+.dropdown{position:absolute;z-index:30;width:360px;max-height:520px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px;border-radius:12px;border:1px solid var(--bd);background:var(--bg2);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.dropdown .item{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--pn) 70%,transparent);font-size:13px}
+.badge{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--rd);box-shadow:0 0 8px var(--rd)}
+.badge.n{width:auto;height:auto;padding:0 5px;font-size:11px;color:#fff;top:3px;right:4px}
+
+/* 总览进度环 */
+.ring-arc{transform-origin:90px 80px}
+.blk{width:22px;height:12px;border-radius:3px;display:inline-block}
+
+/* 四张数字卡 */
+.mcard{position:absolute;top:88px;width:132px;height:148px;box-sizing:border-box;border-radius:14px;border:1px solid;text-align:center;padding-top:10px;overflow:hidden}
+.mcard .h{font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px}
+.mcard .v{font-size:38px;line-height:1.1;margin-top:4px}
+.mcard .unit{font-size:12px;color:var(--mu)}
+.mcard img{position:absolute;left:50%;bottom:2px;transform:translateX(-50%)}
+
+/* 左栏项目 */
+.side{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid transparent;cursor:pointer;text-decoration:none;color:var(--tx)}
+.side.on{border-color:var(--bd);background:color-mix(in srgb,var(--cy) 14%,transparent);box-shadow:inset 0 0 14px var(--glow)}
+.side img{flex:0 0 auto}
+.pb{height:5px;border-radius:5px;background:color-mix(in srgb,var(--mu) 22%,transparent);margin-top:5px;overflow:hidden}
+.pb i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--cy),#38bdf8)}
+
+/* 流程节点 */
+.node{position:absolute;top:84px;width:214px;height:104px;box-sizing:border-box;border-radius:12px;padding:10px 12px;border:1px solid var(--bd);background:color-mix(in srgb,var(--pn) 85%,transparent)}
+.node b{display:block;font-size:15px}
+.node .d{font-size:13px;color:var(--mu);margin:4px 0}
+.node .s{font-size:13px;font-weight:600}
+.n-ok{border-color:color-mix(in srgb,var(--gr) 70%,transparent)}
+/* 会动 = AI 在做：青亮边 + 一道扫光从左到右 1.8s（计划 2.3）；超时还在做 = 红边但照样扫光 */
+.n-run,.n-over{overflow:hidden}
+.n-run{border-color:var(--cy);box-shadow:0 0 16px color-mix(in srgb,var(--cy) 35%,transparent)}
+.n-over{border-color:var(--rd);box-shadow:0 0 16px color-mix(in srgb,var(--rd) 35%,transparent)}
+.n-run::after,.n-over::after{content:"";position:absolute;top:0;bottom:0;width:70px;left:-80px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--cy) 40%,transparent),transparent);animation:scan 1.8s linear infinite}
+.n-over::after{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--rd) 40%,transparent),transparent)}
+/* 等你转交 / 审核 / 确认 = 橙色实底，完全不动；卡住 = 红色实底，完全不动（计划 2.3）。浅色里字换深橙 / 深红，对比度够 */
+.n-you{border:2px solid var(--or);background:color-mix(in srgb,var(--or) 26%,var(--pn))}
+.n-bad{border:2px solid var(--rd);background:color-mix(in srgb,var(--rd) 26%,var(--pn))}
+.th-dark .n-you b,.th-dark .n-you .s{color:#ffd9b5}
+.th-light .n-you b,.th-light .n-you .s{color:#7c2d12}
+.th-dark .n-bad b,.th-dark .n-bad .s{color:#ffd0d0}
+.th-light .n-bad b,.th-light .n-bad .s{color:#7f1d1d}
+.n-wait{opacity:.8}
+.arrow{position:absolute;top:126px}
+/* AI 在做的那一格、第 ④ 格 Claude·结论标签里那个跳动的点（计划 2.3） */
+.ndot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:0;animation:blink 1s ease-in-out infinite}
+
+/* 右栏详情 */
+.row{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.5}
+.row .k{flex:0 0 72px;color:var(--mu)}
+/* 计划路径最多两行、超出省略，全文看 title（计划预检④） */
+.clip2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.report{white-space:pre-wrap;max-height:120px;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--bg) 40%,transparent);font-size:13px}
+code{font-family:"SF Mono",Menlo,monospace;font-size:12px;color:var(--cy);background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--bd);border-radius:8px;padding:4px 8px;display:inline-block;word-break:break-all}
+
+/* 底部队列 */
+.qc{position:relative;flex:0 0 392px;height:112px;box-sizing:border-box;border:1px solid var(--bd);border-radius:12px;padding:12px 14px 10px 64px;background:color-mix(in srgb,var(--pn) 80%,transparent);cursor:pointer;overflow:hidden}
+.qc img{position:absolute;left:12px;top:14px}
+/* 超时的队列卡整张红色闪烁（沿用卡住格的 alarm 1.8s）；减少动态效果时只留红边框不闪（T037 预检③） */
+.qc.over{border-color:var(--rd);animation:alarm 1.8s ease-in-out infinite}
+/* 工作空间标签横排、放不下换行，不超出卡片（计划预检⑤） */
+.wsrow{display:flex;flex-wrap:wrap;gap:5px;max-width:100%}
+.bar{height:6px;border-radius:6px;background:color-mix(in srgb,var(--mu) 22%,transparent);overflow:hidden;margin:6px 0 8px}
+.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--cy),#38bdf8)}
+.bar i.over{background:linear-gradient(90deg,#ef4444,#f87171)}
+.wt{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 9px;border-radius:7px;color:#fff;background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.wm{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 9px;border-radius:7px;color:#fff;background:linear-gradient(90deg,#0891b2,#2563eb)}
+
+/* AI 运行状态 */
+.ai{position:relative;flex:1;height:126px;border-radius:12px;border:1px solid var(--bd);box-sizing:border-box;text-align:center;padding-top:10px;overflow:hidden}
+.ai.busy{border-color:color-mix(in srgb,var(--cy) 70%,transparent)}
+.ai img{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
+/* 每个任务一行、不换行、超出省略，全文看 title（计划预检⑥） */
+.aitask{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.aitask.over{color:var(--rd);font-weight:600}
+
+/* 地球 */
+.gband{position:absolute;top:-20px;bottom:-20px;width:70px;left:-90px;background:linear-gradient(90deg,transparent,rgba(180,240,255,.38),transparent);transform:skewX(-12deg);mix-blend-mode:screen;animation:sweep 7s linear infinite}
+.th-light .gband{background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent)}
+.mer{stroke:var(--cy);stroke-opacity:.45;stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:mer 12s linear infinite}
+.orbit{stroke:var(--cy);stroke-opacity:.7;stroke-width:1.6;stroke-dasharray:6 10;animation:flow 1.6s linear infinite}
+
+/* AI 投影场景叠加的转动虚线 */
+.dash{animation:flow 2.2s linear infinite}.dash.rev{animation-direction:reverse}
+.orb{transform-box:fill-box;transform-origin:center;animation:spin 14s linear infinite}.orb.rev{animation-direction:reverse}
+.beam{position:absolute;bottom:20px;width:120px;height:200px;background:radial-gradient(ellipse at bottom,rgba(125,211,252,.45),transparent 70%);mix-blend-mode:screen;animation:pulse 3s ease-in-out infinite}
+.th-light .beam{background:radial-gradient(ellipse at bottom,rgba(255,255,255,.7),transparent 70%)}
+
+/* 另外四个视图：顶栏不变，下面左栏项目 + 一个大面板（计划 2.1） */
+.vside{left:20px;top:252px;width:266px;height:642px;padding:12px;overflow:auto}
+.vbody{left:304px;top:252px;width:1348px;height:642px;padding:14px 16px;overflow:auto}
+.vhead{font-size:18px;font-weight:700;margin:4px 0 10px}
+.sec-title{font-weight:700;letter-spacing:1px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.muted-box{border:1px dashed var(--bd);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mu)}
+.wrap{overflow:auto}
+
+/* 表格（AI 运行、人工处理、模块管理视图） */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}
+.tbl th{background:color-mix(in srgb,var(--cy) 14%,transparent);font-weight:600}
+.tbl tr:hover td{background:color-mix(in srgb,var(--cy) 8%,transparent)}
+.tbl tr.over td{background:color-mix(in srgb,var(--rd) 14%,transparent)}
+.acccard{border:1px solid var(--bd);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--pn) 70%,transparent);margin-bottom:10px}
+.acccard.hl{border-color:var(--cy);box-shadow:0 0 20px var(--glow)}
+.acccard ul,.acccard ol{margin:4px 0 4px 18px;padding:0}
+.eqbar{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.eqbar span{width:3px;background:currentColor;animation:eq 1s ease-in-out infinite}
+.eqbar span:nth-child(2){animation-delay:.3s}.eqbar span:nth-child(3){animation-delay:.6s}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block;animation:breathe 2.4s ease-in-out infinite}
+
+/* 动画（照设计稿.html 的 keyframes） */
+@keyframes sweep{from{transform:translateX(0) skewX(-12deg)}to{transform:translateX(420px) skewX(-12deg)}}
+@keyframes mer{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(-1)}}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:.9}}
+@keyframes logo{0%,100%{filter:drop-shadow(0 0 2px var(--cy))}50%{filter:drop-shadow(0 0 10px var(--cy))}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes you{0%,100%{box-shadow:0 0 0 1px rgba(251,146,60,.3),0 0 18px rgba(251,146,60,.45)}50%{box-shadow:0 0 0 1px rgba(251,146,60,.5),0 0 34px rgba(251,146,60,.75)}}
+@keyframes alarm{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.5),0 0 22px rgba(239,68,68,.35)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0),0 0 38px rgba(239,68,68,.6)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-rev{animation:spin 18s linear infinite reverse}
+@keyframes flow{to{stroke-dashoffset:-20}}
+@keyframes scan{to{left:110%}}
+@keyframes blink{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+@keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* 系统“减少动态效果”时动画全停（计划 2.5；v1.1.0 已有，保留） */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}

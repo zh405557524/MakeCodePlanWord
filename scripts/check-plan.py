@@ -17,7 +17,7 @@ ALLOWED = {
     "后端": {"待开始", "进行中", "完成", "—", "-"},
     "前端": {"待开始", "进行中", "完成", "—", "-"},
     "自审": {"未开始", "通过", "有遗留", "—", "-"},
-    "检验": {"未开始", "通过", "有问题", "—", "-"},
+    "检验": {"未开始", "检验中", "有问题", "修复中", "待复测", "通过", "—", "-"},
     "状态": {"草稿", "已审核", "执行中", "阻塞", "待检验", "待验收", "通过"},
     "等谁": {"Claude", "Codex", "用户", "—", "-"},
 }
@@ -50,6 +50,8 @@ def check_master(path):
     body = len(lines) - len(section(lines, "接口改动总览") or []) - len(section(lines, "问题清单") or [])
     if body > MASTER_MAX:
         warns.append(f"{name}：{body} 行（不含总览和问题清单），超过 {MASTER_MAX} 行")
+    if "改进度" not in "\n".join(lines):
+        errors.append(f"{name}：缺“改进度”一节（写明模块清单用 set-status.py 改，见 workflow/04-开发计划.md 第 13 节）")
     table = [l for l in (section(lines, "模块清单") or []) if l.startswith("|")]
     if len(table) >= 3:
         header = cells(table[0])
@@ -76,10 +78,13 @@ def check_module(path):
             errors.append(f"{name}：缺“{k}”一节")
     if "AC 对照表" not in text:
         errors.append(f"{name}：缺 AC 对照表")
+    if "改进度" not in text or not ("set-status.py" in text or "task.py" in text):
+        errors.append(f"{name}：缺“改进度”一节（开工、每做完一段、修问题、卡住时运行的 task.py / set-status.py 命令，见 workflow/04-开发计划.md 第 13 节）")
     if "会改的文件和目录" not in text:
         errors.append(f"{name}：基本信息里缺“会改的文件和目录”")
     if "测试基线" not in text:
         errors.append(f"{name}：开工条件里缺“测试基线”")
+    check_level(name, lines)
     for l in section(lines, "界面与设计依据") or []:
         if l.startswith("|") and "待确认" in l:
             errors.append(f"{name}：§4 有“待确认”行，不能审核通过：{l[:50]}")
@@ -98,6 +103,41 @@ def check_module(path):
             warns.append(f"{name}：出现模糊词“{word}”")
 
 
+def check_level(name, lines):
+    """功能级别（§0）和用户验收（§8）：没写级别、主功能没写主流程或超过 8 步，都报错。规则见 workflow/04-开发计划.md 第 4 节。"""
+    level = None
+    for l in lines:
+        if l.startswith("|") and "功能级别" in l:
+            val = " ".join(c.strip() for c in l.strip().strip("|").split("|")[1:])
+            s_, m_ = "简单功能" in val, "主功能" in val
+            level = "简单功能" if s_ and not m_ else "主功能" if m_ and not s_ else "没选"
+            break
+    if level is None:
+        errors.append(f"{name}：基本信息里缺“功能级别”（简单功能 / 主功能，二选一）")
+        return
+    if level == "没选":
+        errors.append(f"{name}：“功能级别”没选，只能写“简单功能”或“主功能”其中一个")
+        return
+    s = next((i for i, l in enumerate(lines) if l.startswith("### ") and "用户验收" in l), None)
+    block = []
+    if s is not None:
+        for l in lines[s + 1:]:
+            if l.startswith("#"):
+                break
+            block.append(l)
+    if level == "简单功能":
+        if s is not None and not any("Codex 测试通过即通过" in l for l in block):
+            warns.append(f"{name}：简单功能的“用户验收”一段应写“Codex 测试通过即通过，不需要用户验收”")
+        return
+    steps = [l for l in block if re.match(r"\s*\d+[.、]", l)]
+    if s is None or not steps:
+        errors.append(f"{name}：主功能要在 §8 写“### 用户验收：主流程”，按顺序写用户自己走的步骤（最多 8 步）")
+    elif len(steps) > 8:
+        errors.append(f"{name}：“用户验收：主流程”有 {len(steps)} 步，超过 8 步；只留主流程，各种情况的测试交给 Codex")
+    elif len(steps) < 3:
+        warns.append(f"{name}：“用户验收：主流程”只有 {len(steps)} 步，确认是不是主功能")
+
+
 def check_codex_doc(path):
     text = path.read_text(encoding="utf-8")
     name = f"待执行/{path.name}"
@@ -108,6 +148,8 @@ def check_codex_doc(path):
         errors.append(f"{name}：有 {len(set(rel))} 处文档写的是相对路径，例如 `{rel[0]}`，要改成绝对路径")
     if "只能改哪些文件" not in text:
         warns.append(f"{name}：没有“只能改哪些文件”一节")
+    if not ("plan-status.py" in text or "task.py" in text):
+        errors.append(f"{name}：没写改进度：开工要运行 plan-status.py … 执行中（或 task.py set），做完要运行 plan-status.py … 已完成（workflow/04-开发计划.md 第 13 节）")
 
 
 def main():
