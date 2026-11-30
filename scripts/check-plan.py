@@ -9,7 +9,8 @@ import re
 import sys
 from pathlib import Path
 
-MODULE_MAX, MASTER_MAX, RESULT_MAX_CHARS = 300, 150, 400
+MODULE_MAX, MASTER_MAX, RESULT_MAX_CHARS = 400, 150, 400
+NEW_TEMPLATE = "2026-12"  # 模块计划 §0“模板版本”不早于它的，查 check_rules 里新加的几项（2026-11-30 加）
 MODULE_SECTIONS = ["接口改动总览", "开工条件", "规范", "界面与设计依据", "契约", "任务列表",
                    "不改动范围", "模块验收路径", "审核记录"]
 MASTER_SECTIONS = ["接口改动总览", "打样", "模块清单", "问题清单"]
@@ -98,9 +99,67 @@ def check_module(path):
         if re.match(r"\s*-\s*\**结果\**[：:]", l) and len(l) > RESULT_MAX_CHARS:
             warns.append(f"{name}：有任务“结果”超过 {RESULT_MAX_CHARS} 字，长的说明写进问题清单或检验报告")
             break
-    for word in ("按需", "酌情", "适当地", "优化一下", "参考现有实现", "参考类似页面"):
+    new = check_rules(name, text, lines)
+    vague = ["按需", "酌情", "适当地", "优化一下", "参考现有实现", "参考类似页面"]
+    if new:
+        vague += ["若干", "等等", "完善", "必要时"]
+    for word in vague:
         if word in text:
             warns.append(f"{name}：出现模糊词“{word}”")
+
+
+def repo_paths(lines):
+    """§0“涉及仓库（绝对路径）”一行里写的仓库目录。"""
+    row = next((l for l in lines if l.startswith("|") and "涉及仓库" in l), "")
+    found = re.findall(r"`(/[^`\s]+)`", row) or re.findall(r"(/Users/[^\s`'，；、（）()|]+)", row)
+    return list(dict.fromkeys(p.rstrip("/") for p in found))
+
+
+def check_rules(name, text, lines):
+    """写计划必须读仓库规范、计划吸收仓库 16（workflow/04-开发计划.md「输入」第 4 条、第 4 节 §2 §3 §6）。
+    只对 §0 写了“模板版本”且不早于 NEW_TEMPLATE 的计划报错误；旧计划只提醒仓库缺 CLAUDE.md。返回是不是新模板。"""
+    m = re.search(r"^\|\s*模板版本\s*\|\s*(\d{4}-\d{2})", text, flags=re.M)
+    new = bool(m and m.group(1) >= NEW_TEMPLATE)
+    repos = repo_paths(lines)
+    for r in repos:
+        rp = Path(r)
+        if rp.is_dir() and not (rp / "CLAUDE.md").exists():
+            warns.append(f"{name}：仓库 {r} 根目录没有 CLAUDE.md，Claude Code 在这个仓库开对话时不会自动读规则")
+    if not new:
+        return False
+    rules = section(lines, "规范") or []
+    rows = [l for l in rules if l.startswith("|") and not re.match(r"^\|[\s:|-]+\|?$", l)]
+    if not any("落在哪个任务" in l for l in rows):
+        errors.append(f"{name}：§2 已读规范的表缺“落在哪个任务”一栏")
+    body = [l for l in rows if "落在哪个任务" not in l]
+    need = {"AGENTS.md": 0}
+    for r in repos:
+        rp = Path(r)
+        if not rp.is_dir():
+            warns.append(f"{name}：找不到仓库 {r}，没法核对它的规范文件")
+            continue
+        need["AGENTS.md"] += 1
+        for f in sorted((rp / ".cursor" / "rules").glob("00-*.mdc"))[:1]:
+            need[f.name] = need.get(f.name, 0) + 1
+        if (rp / ".cursor" / "rules" / "16-先规划再编码.mdc").exists():
+            need["16-先规划再编码.mdc"] = need.get("16-先规划再编码.mdc", 0) + 1
+    for f, n in need.items():
+        got = sum(1 for l in body if f in l)
+        if got < n:
+            errors.append(f"{name}：§2 已读规范里写了 {f} 的只有 {got} 行，涉及的 {n} 个仓库每个都要有一行（读哪些见 workflow/04-开发计划.md「输入」第 4 条）")
+    if "```mermaid" not in text and "无多步流程" not in text:
+        errors.append(f"{name}：§3 缺主流程图（Mermaid，含失败路径；简单功能没有多步流程写“无多步流程”）")
+    blocks = re.split(r"^(?=#{3,4} [BF]-\d+)", text, flags=re.M)[1:]
+    for b in blocks:
+        tid = re.match(r"#{3,4} ([BF]-\d+)", b).group(1)
+        b = re.split(r"^#{2,4} (?![BF]-\d+)", b, flags=re.M)[0]
+        miss = [k for k in ("前置检查", "本任务验收") if k not in b]
+        if miss:
+            errors.append(f"{name}：{tid} 缺“{'”“'.join(miss)}”")
+        soft = [k for k in ("核心代码骨架", "连带改动") if k not in b]
+        if soft:
+            warns.append(f"{name}：{tid} 没写“{'”“'.join(soft)}”（没有就写“无”）")
+    return True
 
 
 def check_level(name, lines):
