@@ -97,7 +97,7 @@ class NewTest(Base):
         r = self.task("new", "项目=demo", "版本=v1.0.0", "模块=M10", "类型=开发", "简称=造型详情离线", "来源=用户要求")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("M10-T001", r.stdout)
-        self.assertIn("Claude Code", r.stdout)
+        self.assertIn("开发执行方", r.stdout)
         r2 = self.task("new", "项目=demo", "版本=v1.0.0", "模块=M20", "类型=测试", "简称=联调一下子", "来源=x")
         self.assertIn("M20-T002", r2.stdout)
         led = self.ledger()

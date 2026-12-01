@@ -7,7 +7,7 @@
 用法：
   task.py new 项目=喵喵漫剧网页端 版本=v1.1.0 模块=M10 类型=开发 简称=造型详情离线提示 来源="用户 11-26：断网时详情页报错" \\
       [执行计划=<全路径>] [检测计划=<全路径>] [执行方=Claude] [检测方=Codex] [状态=等待审核] [等=T013,T014:做完] [旧文件=是]
-      → 已建 M10-T015 造型详情离线提示（开发，执行方 Claude Code，检测方 Codex）
+      → 已建 M10-T015 造型详情离线提示（开发，执行方 开发执行方，检测方 测试执行方）
       一个模块里任务是串行的：前一个只差结论 / 确认（待结论 / 结论中 / 等你确认）时，建新任务会把它关掉
       （新任务是修复 → 前一个“不通过”并挂后续；否则“通过”）；前一个还没做完就拒绝（没有 --强制 这条路）。
   task.py wait M10-T015 T013 T014:做完   这个任务要等 T013 通过、T014 做完（写整份新名单；清空写 wait M10-T015 清空）
@@ -30,7 +30,8 @@
   task.py limit 工作树=3                        改同一仓库开着的工作树任务（含待合并）上限（1～10；旧写法 同仓库=3 也认）
 
 类型：开发 / 修复 / 测试。默认执行方、检测方：开发 = Claude Code 执行、Codex 检测；修复 = Claude Code 执行并自己复检代码/编译/单测（改了页面要点开看的、大的修复写 检测方=Codex）；
-      测试 = Codex 执行、Claude 检测。命令里角色写 Claude / ClaudeCode / Codex，页面显示 Claude Code。
+      测试 = Codex 执行、Claude 检测。命令里角色写 规划 / 开发 / 测试（旧写法 Claude / ClaudeCode / Codex 也认）；页面显示 规划方 / 开发执行方 / 测试执行方，
+      不写死是哪个模型（2026-12-01）。下面说的 Claude Code 指开发执行方、Codex 指测试执行方、Claude 指规划方。
 状态词（命令里写左边）：规划中 · 等待审核 · 待执行 · 执行中 · 待检测 · 检测中 · 待结论 · 结论中 · 等你确认 · 通过 · 不通过；
       另有 卡住 / 继续。状态只能往后走或进出“卡住”，要往回改加 --强制。
 简称 4～10 字，“对什么做什么”，不带版本号、编号、括号。计划文件名和一级标题都要以任务号开头（补登旧文件加 旧文件=是）。
@@ -60,8 +61,11 @@ TYPES = ["开发", "修复", "测试"]
 TYPE_DEFAULT = {"开发": ("ClaudeCode", "Codex"), "修复": ("ClaudeCode", "ClaudeCode"), "测试": ("Codex", "Claude")}
 # 修复任务默认 Claude Code 修完自己复检（2026-11-27 用户定）；改动大、风险高的照旧写 检测方=Codex
 # 要在模拟器/浏览器/真机上点页面验收的一律写 检测方=Codex（2026-11-30 用户定：Claude Code 只做代码审核与编译检测）
-ROLE_DISPLAY = {"Claude": "Claude", "ClaudeCode": "Claude Code", "Codex": "Codex"}
-ROLE_INPUT = {"claude": "Claude", "claudecode": "ClaudeCode", "claude code": "ClaudeCode", "codex": "Codex"}
+# 2026-12-01：角色按职能显示，不写死模型（谁来担任由用户转交时定）。台账里存的值不变（Claude / ClaudeCode / Codex）。
+ROLE_DISPLAY = {"Claude": "规划方", "ClaudeCode": "开发执行方", "Codex": "测试执行方"}
+ROLE_INPUT = {"claude": "Claude", "claudecode": "ClaudeCode", "claude code": "ClaudeCode", "codex": "Codex",
+              "规划": "Claude", "规划方": "Claude", "开发": "ClaudeCode", "开发执行方": "ClaudeCode",
+              "测试": "Codex", "测试执行方": "Codex"}
 
 ORDER = ["规划中", "等待审核", "待执行", "执行中", "待检测", "检测中", "待结论", "结论中", "等你确认", "通过"]
 CLOSED = {"通过", "不通过"}
@@ -197,7 +201,7 @@ def parse_task_id(arg):
 def role_in(value, field):
     key = value.strip().lower().replace("-", "")
     if key not in ROLE_INPUT:
-        fail(f"{field}只能写 Claude / ClaudeCode / Codex，你写的是“{value}”。")
+        fail(f"{field}只能写 规划 / 开发 / 测试（旧写法 Claude / ClaudeCode / Codex 也认），你写的是“{value}”。")
     return ROLE_INPUT[key]
 
 

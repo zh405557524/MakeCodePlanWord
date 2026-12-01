@@ -743,7 +743,7 @@ def board_extras(ledger, data):
                         f"仓库 {w.get('仓库', '')}，工作树 {w.get('目录', '')}。合并前先确认主工程没有没提交的改动；有冲突就停下问我。")
                 merge_rows.append({"任务": fid, "简称": t["简称"], "类型": t["类型"], "kind": "merge",
                                    "阶段状态": "已关闭 · 待合并", "要你做什么": "等你转交",
-                                   "从哪拿": "看板上的分支 → Claude Code 合并", "复制": copy, "操作": "复制",
+                                   "从哪拿": "看板上的分支 → 开发执行方 合并", "复制": copy, "操作": "复制",
                                    "在哪做": f"工作树 {w.get('名字', '')}", "在哪做详": w.get("目录", "")})
     # 工作树上限：同一个仓库里开着的工作树任务——没关闭的，加上已关闭但还是“待合并”的；只在主工程做的不算。
     # AI 自己同时做几个任务不限，只数怕要合并的分支。
@@ -912,7 +912,7 @@ def who_working(t):
         return TASK.ROLE_DISPLAY.get(t["执行方"], t["执行方"])
     if t["状态"] == "检测中":
         return TASK.ROLE_DISPLAY.get(t["检测方"], t["检测方"])
-    return "Claude"
+    return "规划方"
 
 
 def fallback_phase(m):
@@ -1022,7 +1022,7 @@ def to_md(data):
                 waiting.setdefault(w, []).append(f"{v['项目']} {v['版本']} {m['编号']}")
     now, todo, extras = now_and_todo(data)
     s = summarize(now, todo, extras, data)
-    L += ["三个角色：**Claude** 规划方（写计划、核对结果、写结论）· **Claude Code** 执行方（开发、修复）· **Codex** 执行方（测试、检测）。", ""]
+    L += ["三个角色：**规划方**（写计划、核对结果、写结论）· **开发执行方**（开发、修复）· **测试执行方**（测试、检测）。谁来担任由你转交时定。", ""]
     if extras["unlogged"]:
         names = "、".join(Path(p).name for p in extras["unlogged"][:5]) + (f" 等 {len(extras['unlogged'])} 份" if len(extras["unlogged"]) > 5 else "")
         L += [f"> ⚠ 有 {len(extras['unlogged'])} 份计划没登记任务，让 Claude 补登：{names}", ""]
@@ -1298,19 +1298,21 @@ def build_board(data, key=""):
                          "读不到": v["读不到"], "计划": v["计划"], "模块": mods})
 
     # AI 运行状态：Claude / Claude Code / Codex 各一行
-    roles = ["Claude", "Claude Code", "Codex"]
+    roles = ["规划方", "开发执行方", "测试执行方"]
+    legacy = {"Claude": "规划方", "Claude Code": "开发执行方", "Codex": "测试执行方"}   # 计划文件里写的旧名字
     running = {r: [] for r in roles}
     for n in now:
         if n.get("任务") and n["任务"] != "—":
             role = n["ck"] if n.get("状态") == "检测中" else n.get("ex", "")
         else:
             role = (n.get("做什么", "").split("：", 1)[0] or "").strip()
+        role = legacy.get(role, role)
         running.setdefault(role, []).append({
             "任务": n.get("任务", "—"), "tid": n.get("tid", ""), "简称": n.get("简称", ""),
             "用时": n.get("用时", ""), "seg_epoch": n.get("seg_epoch"), "limit": n.get("limit"),
             "over": n.get("over", False), "工作空间": n.get("工作空间", []), "在哪做": n.get("在哪做", "主工程"),
             "项目": n.get("项目", ""), "uid": n.get("uid")})   # 项目：给左栏筛选用（T034 第 4 条）
-    role_kind = {"Claude": "规划方", "Claude Code": "执行方", "Codex": "执行方"}
+    role_kind = {"规划方": "写计划、下结论", "开发执行方": "写代码、修复", "测试执行方": "测试、检测"}
     ai_state = [{"名字": r, "角色": role_kind.get(r, ""), "任务": running.get(r, [])} for r in roles]
 
     # 已完成：最近关闭的任务（本次开发中版本范围内）

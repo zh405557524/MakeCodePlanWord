@@ -468,11 +468,11 @@
     return btns.join("");
   }
   function copyTo(x) {
-    if (x["kind"] === "merge") return "Claude Code";
+    if (x["kind"] === "merge") return "开发执行方";
     var st = x["状态"];
-    if (st === "待执行") return x["ex"] || "Claude Code";
-    if (st === "待检测") return x["ck"] || "Codex";
-    return "Claude";
+    if (st === "待执行") return x["ex"] || "开发执行方";
+    if (st === "待检测") return x["ck"] || "测试执行方";
+    return "规划方";
   }
 
   // 9. 底部队列
@@ -515,7 +515,7 @@
   // 10. AI 运行状态
   function aiStatus(absolute) {
     var ai = board()["AI"] || [];
-    var slug = { "Claude": "claude", "Claude Code": "claude-code", "Codex": "codex" };
+    var slug = { "Claude": "claude", "Claude Code": "claude-code", "Codex": "codex", "规划方": "claude", "开发执行方": "claude-code", "测试执行方": "codex" };
     var cells = ai.map(function (r) {
       var tasks = (r["任务"] || []).filter(function (t) { return !state.proj || t["项目"] === state.proj; });
       var busy = tasks.length, line, cls = "ai";
@@ -532,7 +532,7 @@
           detail2 = '<div class="aitask' + (anyOver ? " over" : "") + '" title="' + esc(full) + '"><span class="num">' + esc(tasks[0]["tid"] || tasks[0]["任务"] || "") + '</span> 等 ' + busy + ' 个</div>';
         }
         line = '<div class="c-ai" style="font-size:13.5px;margin-top:4px">● 执行中 ' + busy + ' 个</div>' + detail2;
-      } else if (r["角色"] === "规划方" || r["名字"] === "Claude") {
+      } else if (r["名字"] === "规划方" || r["名字"] === "Claude") {
         line = '<div class="c-ok" style="font-size:13.5px;margin-top:4px">✓ 空闲</div>';
       } else {
         line = '<div class="c-mu" style="font-size:13.5px;margin-top:4px">◷ 等待任务</div>';
