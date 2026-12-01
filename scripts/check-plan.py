@@ -156,6 +156,15 @@ def check_rules(name, text, lines):
         miss = [k for k in ("前置检查", "本任务验收") if k not in b]
         if miss:
             errors.append(f"{name}：{tid} 缺“{'”“'.join(miss)}”")
+        files_line = next((l for l in b.splitlines() if "仓库与文件" in l), None)
+        if files_line is not None and "旧代码改动说明" not in text:
+            seg = b[b.index(files_line):]
+            seg = re.split(r"^- (?:前置检查|具体做法)", seg, flags=re.M)[0]
+            mod = [l for l in seg.splitlines() if re.match(r"\s*-\s*修改 ", l)]
+            if len(mod) > 10:
+                warns.append(f"{name}：{tid} 要修改 {len(mod)} 个已有文件（超过 10 个），计划最上面没有“旧代码改动说明”；确认是不是改旧方法超过 3 个")
+            elif not mod and re.search(r"修改", seg) and re.search(r"\d+ 个", seg):
+                warns.append(f"{name}：{tid} 的“仓库与文件”没有逐个列出要修改的文件，数不出改了多少已有文件，自己核一遍有没有超过 10 个")
         soft = [k for k in ("核心代码骨架", "连带改动") if k not in b]
         if soft:
             warns.append(f"{name}：{tid} 没写“{'”“'.join(soft)}”（没有就写“无”）")
