@@ -51,12 +51,10 @@ def check_master(path):
     body = len(lines) - len(section(lines, "接口改动总览") or []) - len(section(lines, "问题清单") or [])
     if body > MASTER_MAX:
         warns.append(f"{name}：{body} 行（不含总览和问题清单），超过 {MASTER_MAX} 行")
-    if "改进度" not in "\n".join(lines):
-        errors.append(f"{name}：缺“改进度”一节（写明模块清单用 set-status.py 改，见 workflow/04-开发计划.md 第 13 节）")
     table = [l for l in (section(lines, "模块清单") or []) if l.startswith("|")]
     if len(table) >= 3:
         header = cells(table[0])
-        for col in ALLOWED:
+        for col in ("状态",):  # 2026-12-02 起只要求“状态”一栏；旧计划里别的栏有就照旧检查用词
             if col not in header:
                 errors.append(f"{name}：模块清单缺“{col}”一栏")
         for row in table[2:]:
@@ -79,8 +77,6 @@ def check_module(path):
             errors.append(f"{name}：缺“{k}”一节")
     if "AC 对照表" not in text:
         errors.append(f"{name}：缺 AC 对照表")
-    if "改进度" not in text or not ("set-status.py" in text or "task.py" in text):
-        errors.append(f"{name}：缺“改进度”一节（开工、每做完一段、修问题、卡住时运行的 task.py / set-status.py 命令，见 workflow/04-开发计划.md 第 13 节）")
     if "会改的文件和目录" not in text:
         errors.append(f"{name}：基本信息里缺“会改的文件和目录”")
     if "测试基线" not in text:
@@ -194,8 +190,8 @@ def check_level(name, lines):
                 break
             block.append(l)
     if level == "简单功能":
-        if s is not None and not any("Codex 测试通过即通过" in l for l in block):
-            warns.append(f"{name}：简单功能的“用户验收”一段应写“Codex 测试通过即通过，不需要用户验收”")
+        if s is not None and not any("测试通过即通过" in l for l in block):
+            warns.append(f"{name}：简单功能的“用户验收”一段应写“测试通过即通过，不需要用户验收”")
         return
     steps = [l for l in block if re.match(r"\s*\d+[.、]", l)]
     if s is None or not steps:
@@ -216,8 +212,6 @@ def check_codex_doc(path):
         errors.append(f"{name}：有 {len(set(rel))} 处文档写的是相对路径，例如 `{rel[0]}`，要改成绝对路径")
     if "只能改哪些文件" not in text:
         warns.append(f"{name}：没有“只能改哪些文件”一节")
-    if not ("plan-status.py" in text or "task.py" in text):
-        errors.append(f"{name}：没写改进度：开工要运行 plan-status.py … 执行中（或 task.py set），做完要运行 plan-status.py … 已完成（workflow/04-开发计划.md 第 13 节）")
 
 
 def main():
