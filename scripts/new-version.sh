@@ -221,7 +221,7 @@ if [ -n "$SRC_VER" ]; then
   done
 fi
 [ -f "$DEST/02-设计/设计说明.md" ] || render "$TPL/02-设计/设计说明.md" "$DEST/02-设计/设计说明.md"
-for f in architecture.md api.md data-model.md; do
+for f in architecture.md api.md api-样例.md data-model.md; do
   [ -f "$DEST/03-技术规划/$f" ] || render "$TPL/03-技术规划/$f" "$DEST/03-技术规划/$f"
 done
 
@@ -232,6 +232,7 @@ done
 render "$TPL/02-设计/设计计划.md"       "$DEST/02-设计/设计计划.md"
 render "$TPL/03-技术规划/技术方案.md"   "$DEST/03-技术规划/技术方案.md"
 render "$TPL/04-开发计划/开发计划.md"   "$DEST/04-开发计划/开发计划.md"
+render "$TPL/04-开发计划/问题清单.md"   "$DEST/04-开发计划/问题清单.md"
 mkdir -p "$DEST/04-开发计划/待执行" "$DEST/04-开发计划/待检验" "$DEST/04-开发计划/已执行"   # 给 Codex 的检验、复检、修复计划（workflow/04 第 12 节）
 mkdir -p "$DEST/04-开发计划/模块"        # 模块计划由写计划的人按 模块/模块计划.md 模板逐个新建
 render "$TPL/05-测试/测试.md"           "$DEST/05-测试/测试.md"
