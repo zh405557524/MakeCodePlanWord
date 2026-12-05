@@ -13,3 +13,5 @@
 - 2026-12-04 （v1.2.0 问题清单 QA-03，用户定放过）后端 `CatdramaStoryTests.persistedRawResumesAfterLeaseChangeWithoutCallingModel` 时好时坏，dev 上也不稳定，以后单独修。状态：待评估
 - 2026-12-04 （v1.2.0 问题清单 QA-27，用户定放过）dev 上本来就失败的测试：后端 248 个、手机 31 个，名单在 `v1.2.0/05-测试/evidence/检验/全量-后端.txt`、`全量-手机.txt` 标 `dev=失败`、`dev=failure`、`dev=error` 的行。以后单独清理。状态：待评估
 - 2026-12-04 （v1.2.0 问题清单 QA-31，用户定放过）后端 `CatdramaConfigTests` 剩 2 个旧用例（`explicitSavePreservesFileOptionIdAndDoesNotMaterializeOtherDefaults`、`missingImageCapabilityUsesFileButDatabaseDisableWins`）假设模型目录只有测试夹具里的模型，实际会加载真实模型；要用 MockBean 隔离模型目录，会牵动别的用例。状态：待评估
+- 2026-12-04 （v1.2.0 问题清单 QA-33，用户定下个版本修）后端 `GET /api/drama/config` 的 `limits.scriptChars`（单集剧本）、`limits.descriptionChars`（素材描述）是写死的 10000、500，后台改 `drama.creation` 不生效。用户已同意做法：改读后台配置，没配时仍是 10000、500，`api.md` 跟着补。改完一起复检手机 QA-16（新增角色描述上限跟配置走，提交 `a542d77`）、QA-22（普通本集剧本计数“/500”、501 字不能保存，提交 `2cb859e`）。状态：待排期
+- 2026-12-04 （v1.2.0 问题清单 QA-13，用户定下个版本修）手机创建页同一个进程里退出再进“现成剧本”，字数上限还是旧的（接口已返回 50000，页面仍 0/100000、“最多10万字”），要冷启动才更新。`0dd6acd` 修过一次没修好，证据 `v1.2.0/05-测试/evidence/复检/复检-10-QA13重进创建页.png`。状态：待排期
