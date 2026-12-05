@@ -10,3 +10,6 @@
 - 2026-11-15 导出剪映：分镜创作页“导出剪映”按钮，把作品的镜头视频和时间线数据导出到剪映。v1.0.0 只放按钮并弹“此功能待开放”（D-27）。来源：用户提出。
 - 2026-11-15 分镜页“片段拆分”：分镜创作页中间区域的“片段拆分”按钮（拆分单个片段）。后端没有单个片段拆分的能力，v1.0.0 隐藏（技术方案 T-04）。来源：用户决定本版不做。2026-11-20 曾排入 v1.0.0（R-35），**2026-11-23 改排入 v1.1.0（R-02 片段拆分：生成提示词超长自动拆分 + 整集按时长重新组合）。**
 - 2026-11-16 邀请注册页：电脑上注册成功后直接去官网——**已排入 v1.0.0（M12，改后台工程 `lxwx_admin` 的邀请注册页）**，不再是想法。还差一件事：官网地址现在没有，用户提供后把 M12 里的常量填上并发布。
+- 2026-12-04 （v1.2.0 问题清单 QA-03，用户定放过）后端 `CatdramaStoryTests.persistedRawResumesAfterLeaseChangeWithoutCallingModel` 时好时坏，dev 上也不稳定，以后单独修。状态：待评估
+- 2026-12-04 （v1.2.0 问题清单 QA-27，用户定放过）dev 上本来就失败的测试：后端 248 个、手机 31 个，名单在 `v1.2.0/05-测试/evidence/检验/全量-后端.txt`、`全量-手机.txt` 标 `dev=失败`、`dev=failure`、`dev=error` 的行。以后单独清理。状态：待评估
+- 2026-12-04 （v1.2.0 问题清单 QA-31，用户定放过）后端 `CatdramaConfigTests` 剩 2 个旧用例（`explicitSavePreservesFileOptionIdAndDoesNotMaterializeOtherDefaults`、`missingImageCapabilityUsesFileButDatabaseDisableWins`）假设模型目录只有测试夹具里的模型，实际会加载真实模型；要用 MockBean 隔离模型目录，会牵动别的用例。状态：待评估
