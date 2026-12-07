@@ -11,7 +11,9 @@
       "aliases": [
         "catsinger"
       ],
-      "flow": "v1-legacy",
+      "code": "MX",
+      "appCode": "catsinger",
+      "flow": "v2",
       "appRepo": "/Users/soul/code/lxwx/catsinger",
       "backendRepos": [
         "/Users/soul/code/lxwx/lxwx_service/lxwxservice",
@@ -19,8 +21,8 @@
         "/Users/soul/code/lxwx/lxwx_ai_service",
         "/Users/soul/code/lxwx/lxwx_music_factory"
       ],
-      "workspace": null,
-      "legacyWorkspace": "projects/喵喵写歌",
+      "workspace": "/Users/soul/work/MakeCodePlanWord/projects/喵喵写歌",
+      "legacyWorkspace": null,
       "repositories": [
         "/Users/soul/code/lxwx/catsinger",
         "/Users/soul/code/lxwx/lxwx_service/lxwxservice",
