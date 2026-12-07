@@ -101,7 +101,7 @@
 
 | | 手段 A：创建 | 手段 B：克隆训练 |
 |---|---|---|
-| App 文案 | 定制新音色 | 声音克隆训练 |
+| App 上 | 页面标题“创建音色”；入口在写歌、改编的音色库里，**线上关闭** | 翻唱页“定制新音色”进入，页面标题“声音克隆训练”；**线上在用** |
 | 计费场景码 | `song.voice.create` | `song.voice.train` |
 | 厂商模型 | `chirp-crow` / `chirp-fenix`（Suno voice） | `sovits_train` |
 | 接口顺序 | `prepare` → `read-phrase`（拿短句）→ `creation-quote`（看报价）→ `read`（提交朗读）；中途可 `discard` 丢弃 | `POST /api/song-voice-training-tasks` 一步提交 |
@@ -256,17 +256,20 @@ flowchart LR
 
 ## 6. 已知的乱处（只记录，不改）
 
+现状和概念对齐不一步到位，按 backlog 一项一项来。
+
 | # | 现状 | 对应概念的说法 | 处理 |
 |---|---|---|---|
-| 1 | 写歌和改编共用一个请求结构、一个服务，靠 `creationMode` 分支 | 写歌和改编是两个业务 | 记录 |
-| 2 | 翻唱有自己的入口，但任务存在写歌的任务表、走同一个工作流引擎 | 翻唱是独立业务；共用引擎本身没问题 | 记录 |
-| 3 | 音色提取、音色和翻唱的代码都放在 `voicecover`（翻唱）目录下 | 音色提取不产出歌曲，和翻唱是两回事 | 记录 |
-| 4 | `cover` 一个词三种意思：改编、封面图、风格预设 | 见第 1 节对照表 | 记录 |
-| 5 | 场景码和代码注释用旧名：改编叫“AI 翻唱”，音色提取叫“声音克隆－训练”，翻唱叫“声音克隆－使用” | 见第 1 节对照表 | 记录；改名属于改代码，另行决定 |
+| 1 | 写歌和改编共用一个请求结构、一个服务，靠 `creationMode` 分支 | 写歌和改编是两个业务 | B-10 |
+| 2 | 翻唱有自己的入口，但任务存在写歌的任务表、走同一个工作流引擎 | 翻唱是独立业务；共用引擎本身没问题 | B-10 |
+| 3 | 音色提取、音色和翻唱的代码都放在 `voicecover`（翻唱）目录下 | 音色提取不产出歌曲，和翻唱是两回事 | B-10 |
+| 4 | `cover` 一个词三种意思：改编、封面图、风格预设 | 见第 1 节对照表 | B-10 |
+| 5 | 场景码和代码注释用旧名：改编叫“AI 翻唱”，音色提取叫“声音克隆－训练”，翻唱叫“声音克隆－使用” | 见第 1 节对照表 | B-10 |
 | 6 | 写歌取样 + 音色的实现不符合概念 | — | B-01 |
 | 7 | 翻唱、音色提取（克隆训练）依赖已不对外开放的 SoVITS | — | B-07、B-06 |
 | 8 | 风格预设隐藏，且改编时会自动选第一个预设 | — | B-09 |
 | 9 | 随机短句人工验证：前后端代码都在，没有入口 | — | 记录 |
+| 10 | 改编任务把原歌素材 ID 同时写进任务表的“参考音频”（`reference_audio_asset_id`）和“原歌”两列 | 原歌和取样是两回事 | B-10 |
 
 ## 7. 前端（Flutter App `catsinger`）页面模块
 
@@ -275,7 +278,7 @@ flowchart LR
 | `home`（含 `case_detail`、`scenario`、`song_list`） | 首页、热门案例、首页歌曲区、新人礼；`scenario` 是情景写歌，无入口 | `config`、`homecase` |
 | `song_create`（简易 / 自定义 / 改编三个 Tab；`audio_reference` 是取样；`generating` 是生成等待页） | 写歌、改编 | `generation`、`cover`、`asset` |
 | `song_cover` | 旧三步改编页（含风格预设） | `cover` |
-| `song_voice_cover`（`profile` 新建音色、`training` 提取过程、`library` 音色库、`verification` 短句验证） | 翻唱、音色提取、音色 | `voicecover`、`asset` |
+| `song_voice_cover`（`profile` 音色资料和素材、`training` 提取过程、`library` 写歌 / 改编用的音色库、`verification` 短句验证；`flow=clone-train` 是声音克隆训练，`flow=voice-create` 是创建音色） | 翻唱、音色提取、音色 | `voicecover`、`asset` |
 | `song_works`（`work_detail`、`player`、`album_detail`） | 作品、播放器、专辑 | `works` |
 | `account`、`auth`、`settings`、`points`、`payment`、`invite`、`privacy_consent`、`main`、`webview` | 账号、会员积分、邀请、设置等 | 共用模块 |
 | `creation`、`works` | **模板遗留**（视频创作），没有入口 | 登录后仍会请求 `/api/config/styles`、`/api/config/voices` |
